@@ -1,0 +1,1391 @@
+DOCUMENTATION COMPLÈTE — STOCK ATELIER
+Projet : api-stock-atelier
+Chemin racine : C:\Users\LENOVO\Desktop\project\api-stock-atelier
+Date de génération : 2026-11-26
+Langue du document : français
+Statut de la documentation : complète, fondée sur l’inspection du code source réel
+
+Ce document décrit l’état réel du projet. Lorsque le README historique contient des informations anciennes, l’écart est signalé explicitement dans la partie 17.
+
+================================================================================
+PARTIE 1 — OBJET ET PÉRIMÈTRE DU DOCUMENT
+================================================================================
+
+1.1 Objet
+
+STOCK ATELIER est une application de gestion de matériel de laboratoire, d’atelier ou de maker space. Elle permet aux utilisateurs de consulter le matériel disponible, de demander un emprunt, de suivre leurs prêts et leurs demandes, et à un administrateur de gérer les stocks, les utilisateurs, les demandes et les mouvements.
+
+1.2 Périmètre fonctionnel
+
+Le périmètre réellement implémenté couvre :
+
+- l’inscription publique sans création de session ni de jeton ;
+- la connexion avec jeton Sanctum ;
+- la déconnexion avec révocation du jeton courant ;
+- les prêts « historiques » créés manuellement par un utilisateur ;
+- les demandes d’emprunt basées sur un matériel en stock ;
+- l’approbation, le rejet et le retour par un administrateur ;
+- la gestion des matériaux par un administrateur ;
+- l’historique des mouvements de stock ;
+- la gestion des étiquettes ;
+- la consultation paginée et filtrée des prêts ;
+- un tableau de bord et une interface React complète.
+
+1.3 Hors périmètre
+
+Ne sont pas implémentés : la traduction de l’interface, un sélecteur de langue, la réinitialisation de mot de passe, les notifications par courriel, la limitation de débit, la gestion avancée des rôles, l’export de rapports, les téléversements de fichiers, une API versionnée et des tests automatisés côté frontend.
+
+1.4 Conventions de lecture
+
+Les mentions suivantes sont utilisées dans ce document :
+
+- [Implémenté] : fonctionnalité réellement présente dans le code ;
+- [Partiel] : fonctionnalité présente mais limitée ou perfectible ;
+- [Absent] : fonctionnalité absente du code inspected ;
+- [Obsolète] : information présente dans un ancien fichier mais non conforme au code actuel.
+
+================================================================================
+PARTIE 2 — INFORMATIONS D’IDENTIFICATION ET ÉTAT GLOBAL
+================================================================================
+
+2.1 Identifiants du projet
+
+| Élément | Valeur |
+|---|---|
+| Nom du projet | STOCK ATELIER |
+| Dossier racine | C:\Users\LENOVO\Desktop\project\api-stock-atelier |
+| Backend | Laravel 13, API REST sous /api |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4 |
+| Base de données locale | MySQL/MariaDB via XAMPP, configuration réelle dans .env |
+| URL backend | http://127.0.0.1:8000 |
+| URL frontend | http://127.0.0.1:5173 |
+| Proxy frontend | /api vers http://127.0.0.1:8000 |
+| Health check | /up |
+
+2.2 Binaire PHP à utiliser sur cette machine
+
+Le PHP du PATH peut être bloqué par Device Guard. Utiliser le binaire WinGet vérifié :
+
+```powershell
+$php = 'C:\Users\LENOVO\AppData\Local\Microsoft\WinGet\Packages\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe\php.exe'
+& $php artisan --version
+```
+
+2.3 Comptes de démonstration
+
+| Courriel | Mot de passe | Classe | Rôle |
+|---|---|---|---|
+| student1@example.com | password | 10A | Utilisateur |
+| student2@example.com | password | 10B | Utilisateur |
+| technician@example.com | password | Staff | Administrateur |
+
+Ces comptes sont créés par database\seeders\UserSeeder.php. Ils sont réservés au développement et ne doivent jamais être conservés tels quels en production.
+
+2.4 État global des fonctionnalités
+
+| Domaine | État |
+|---|---|
+| Authentification API | [Implémenté] |
+| Inscription sans connexion automatique | [Implémenté] |
+| Prêts historiques | [Implémenté] |
+| Demandes d’emprunt de matériel | [Implémenté] |
+| Approbation/rejet/retour administrateur | [Implémenté] |
+| Gestion des matériaux et du stock | [Implémenté] |
+| Historique des mouvements de stock | [Implémenté] |
+| Utilisateurs visibles côté administration | [Implémenté] |
+| Étiquettes | [Implémenté] |
+| Interface React et navigation protégée | [Implémenté] |
+| Tests backend | [Implémenté] — 58 tests, 357 assertions |
+| Internationalisation fr/en | [Absent] |
+| Sélecteur de langue | [Absent] |
+| Réinitialisation de mot de passe | [Absent] |
+| Notifications automatiques | [Absent] |
+| Limitation de débit | [Absent] |
+| Tests frontend automatisés | [Absent] |
+
+================================================================================
+PARTIE 3 — PILE TECHNOLOGIQUE ET VERSIONS
+================================================================================
+
+3.1 Dépendances backend déclarées dans composer.json
+
+| Paquet | Contrainte déclarée | Version vérifiée |
+|---|---|---|
+| PHP | ^8.3 | 8.3.x |
+| laravel/framework | ^13.17 | v13.44.1 |
+| laravel/sanctum | ^4.5 | v4.5.0 |
+| laravel/tinker | ^3.0 | installé |
+| fakerphp/faker | ^1.23 | installé |
+| laravel/pint | ^1.27 | v1.32.1 |
+| phpunit/phpunit | ^12.5.12 | 12.5.40 |
+
+3.2 Dépendances frontend déclarées dans package.json
+
+| Paquet | Contrainte déclarée |
+|---|---|
+| react | ^19.3.1 |
+| react-dom | ^19.3.1 |
+| react-router-dom | ^7.18.7 |
+| lucide-react | ^1.81.0 |
+| vite | ^8.0.0 |
+| tailwindcss | ^4.0.0 |
+| @tailwindcss/vite | ^4.0.0 |
+| @vitejs/plugin-react | ^6.3.0 |
+| laravel-vite-plugin | ^3.1 |
+| typescript | ^7.0.2 |
+| concurrently | ^10.0.3 |
+
+La version de Vite observée lors du dernier build est v8.3.8.
+
+3.3 Configuration TypeScript
+
+Le fichier tsconfig.json active une vérification stricte. La commande npm run typecheck exécute uniquement tsc --noEmit.
+
+3.4 Notes de version
+
+- Les versions ci-dessus sont celles déclarées dans les fichiers de manifeste et celles vérifiées pendant la session de développement.
+- Aucune dépendance n’a été modifiée pendant la rédaction de cette documentation.
+- Le projet n’est pas un dépôt Git ; la commande pint --dirty n’est donc pas utilisable ici. Utiliser pint --format agent.
+
+================================================================================
+PARTIE 4 — ARCHITECTURE GÉNÉRALE
+================================================================================
+
+4.1 Vue d’ensemble
+
+```text
+Navigateur
+    |
+    | http://127.0.0.1:5173
+    v
+Frontend React + TypeScript + Vite
+    |
+    | fetch('/api/...')
+    | proxy Vite -> http://127.0.0.1:8000
+    v
+Laravel API  (routes/api.php)
+    |
+    | auth:sanctum / middleware admin
+    v
+Controllers API
+    |
+    | Form Requests + Policies
+    v
+Models Eloquent
+    |
+    v
+MySQL / MariaDB
+```
+
+4.2 Couches applicatives
+
+| Couche | Fichiers principaux | Rôle |
+|---|---|---|
+| Routage HTTP | routes\api.php, bootstrap\app.php | Définition des routes, prefix /api, alias admin, rendu JSON |
+| Contrôleurs | app\Http\Controllers\Api\*.php | Orchestration des cas d’usage |
+| Validation | app\Http\Requests\*.php | Règles d’entrée et autorisations de formulaire |
+| Autorisation | app\Policies\LoanPolicy.php, EnsureIsAdmin.php | Droits par utilisateur et par rôle |
+| Ressources | app\Http\Resources\*.php | Formatage des réponses JSON |
+| Modèles | app\Models\*.php | Relations Eloquent et logique métier légère |
+| Base de données | database\migrations\*.php, database\seeders\*.php | Schéma et données de démonstration |
+| Frontend | resources\js\** | Interface, état d’authentification, appels API |
+| Tests | tests\Feature\*.php | Vérification backend |
+
+4.3 Flux d’authentification
+
+```text
+[ /register ] -> création utilisateur -> message uniquement
+       |
+       v
+[ /login ] -> token Sanctum -> sessionStorage navigateur
+       |
+       v
+[ every /api request ] -> header Authorization: Bearer <token>
+       |
+       +-> 401 -> nettoyage automatique des identifiants côté frontend
+```
+
+4.4 Flux d’emprunt
+
+```text
+Utilisateur
+   |
+   | POST /materials/{id}/borrow  { quantity }
+   v
+Loan status = pending
+stock inchangé
+   |
+   v
+Administrateur
+   |
+   +-> PATCH /admin/loans/{id}/approve -> stock diminué + mouvement out
+   +-> PATCH /admin/loans/{id}/reject  -> aucun mouvement
+   |
+   v
+Retour
+   |
+   | PATCH /admin/loans/{id}/return
+   v
+stock augmenté + mouvement in
+```
+
+================================================================================
+PARTIE 5 — INSTALLATION ET DÉMARRAGE
+================================================================================
+
+5.1 Prérequis
+
+- PHP 8.3 ou supérieur ;
+- Composer 2 ;
+- Node.js LTS et npm ;
+- MySQL ou MariaDB via XAMPP ;
+- un navigateur moderne.
+
+5.2 Installation depuis zéro
+
+```powershell
+composer create-project laravel/laravel:"^13.0" api-stock-atelier
+cd api-stock-atelier
+composer install
+copy .env.example .env
+& $php artisan key:generate
+npm install --ignore-scripts
+npm run build
+```
+
+5.3 Création de la base de données
+
+```powershell
+& 'C:\xampp\mysql\bin\mysql.exe' -u root -e "CREATE DATABASE IF NOT EXISTS api_stock_atelier CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+5.4 Migrations et données de démonstration
+
+```powershell
+& $php artisan migrate --force
+& $php artisan db:seed --force
+```
+
+Pour reconstruire entièrement la base, commande destructive à n’utiliser qu’avec accord explicite :
+
+```powershell
+& $php artisan migrate:fresh --seed --force
+```
+
+5.5 Démarrage du backend
+
+```powershell
+& $php artisan serve --host=127.0.0.1 --port=8000
+```
+
+5.6 Démarrage du frontend en développement
+
+```powershell
+npm run dev
+```
+
+5.7 Build de production frontend
+
+```powershell
+npm run build
+```
+
+Le script build exécute d’abord tsc --noEmit puis vite build. Le dernier build vérifié a produit public\build\assets\main-DbgXmShh.js et s’est terminé en 736 ms.
+
+5.8 Vérification des routes API
+
+```powershell
+& $php artisan route:list --path=api --except-vendor
+```
+
+Le dernier relevé contient 28 routes API.
+
+================================================================================
+PARTIE 6 — CONFIGURATION D’ENVIRONNEMENT
+================================================================================
+
+6.1 Fichiers de configuration
+
+| Fichier | Rôle |
+|---|---|
+| .env.example | Modèle de variables d’environnement |
+| .env | Configuration locale réelle, non documentée ici pour éviter toute fuite de secret |
+| config\app.php | Locale, fuseau horaire, clé applicative |
+| config\auth.php | Guard web et provider Eloquent |
+| config\sanctum.php | Jetons API et domaines stateful |
+| config\database.php | Connexions sqlite, mysql, mariadb, pgsql |
+| config\session.php | Session database par défaut |
+| config\cache.php | Cache database par défaut |
+| config\queue.php | File database par défaut |
+| config\mail.php | Mailer log par défaut |
+| bootstrap\app.php | Middleware, alias admin, rendu JSON des erreurs API |
+| vite.config.js | Port 5173 et proxy /api |
+
+6.2 Paramètres généraux observés
+
+| Paramètre | Valeur par défaut ou valeur réelle connue |
+|---|---|
+| APP_LOCALE | en |
+| APP_FALLBACK_LOCALE | en |
+| APP_FAKER_LOCALE | en_US |
+| Timezone | UTC |
+| DB_CONNECTION dans .env.example | sqlite |
+| Configuration locale utilisée | mysql/mariadb via .env non divulgué |
+| SESSION_DRIVER | database |
+| CACHE_STORE | database |
+| QUEUE_CONNECTION | database |
+| MAIL_MAILER | log |
+| SANCTUM expiration | null |
+| SANCTUM guard | web |
+| SANCTUM token_prefix | vide |
+
+6.3 CORS
+
+[Absent] Le fichier config\cors.php n’existe pas. En développement, le proxy Vite évite le problème car le frontend appelle /api sur la même origine. Pour une mise en production avec domaines distincts, il faudra ajouter et configurer une politique CORS.
+
+6.4 Rendu des erreurs
+
+bootstrap\app.php force le rendu JSON pour toutes les requêtes api/* ou acceptant JSON. Les invitations à se connecter sont désactivées avec redirectGuestsTo(null), ce qui produit des réponses 401 JSON au lieu de redirections HTML.
+
+6.5 Internationalisation
+
+[Absent] Aucun dossier lang/ n’existe. Aucun système i18n, aucun fichier de traduction et aucun sélecteur de langue n’ont été trouvés dans resources/js. Les textes de l’interface sont codés en dur en anglais. Ce document est en français, mais l’application elle-même n’est pas localisée.
+
+================================================================================
+PARTIE 7 — BASE DE DONNÉES ET MIGRATIONS
+================================================================================
+
+7.1 Liste des migrations
+
+| Fichier | Objet |
+|---|---|
+| 0001_01_01_000000_create_users_table.php | users, password_reset_tokens, sessions |
+| 0001_01_01_000001_create_cache_table.php | cache |
+| 0001_01_01_000002_create_jobs_table.php | jobs |
+| 2026_11_26_004328_create_personal_access_tokens_table.php | personal_access_tokens |
+| 2026_11_26_004404_create_loans_table.php | loans |
+| 2026_11_26_004405_create_tags_table.php | tags |
+| 2026_11_26_004406_create_loan_tag_table.php | loan_tag |
+| 2026_11_26_065151_add_profile_and_admin_fields_to_users_table.php | profil et is_admin |
+| 2026_11_26_065152_create_materials_table.php | materials |
+| 2026_11_26_065153_create_stock_movements_table.php | stock_movements |
+| 2026_11_26_065154_add_borrowing_fields_to_loans_table.php | workflow d’emprunt |
+| 2026_11_26_073616_add_soft_deletes_to_materials_table.php | deleted_at sur materials |
+
+7.2 Table users
+
+| Colonne | Type | Notes |
+|---|---|---|
+| id | bigint | clé primaire |
+| name | varchar | obligatoire |
+| first_name | varchar | nullable |
+| last_name | varchar | nullable |
+| class | varchar | nullable |
+| is_admin | boolean | défaut false |
+| email | varchar | unique |
+| email_verified_at | timestamp | nullable |
+| password | varchar | hashé |
+| remember_token | varchar | nullable |
+| created_at / updated_at | timestamp | Laravel |
+
+7.3 Table loans
+
+| Colonne | Type | Notes |
+|---|---|---|
+| id | bigint | clé primaire |
+| user_id | bigint | FK users, cascadeOnDelete |
+| material_id | bigint | nullable, FK materials, nullOnDelete |
+| item_name | varchar | obligatoire |
+| serial_code | varchar | nullable, unique retiré en base |
+| quantity | unsigned integer | obligatoire |
+| due_date | date | nullable depuis la migration d’emprunt |
+| is_returned | boolean | défaut false |
+| status | varchar | défaut borrowed |
+| approved_at | timestamp | nullable |
+| borrowed_at | timestamp | nullable |
+| returned_at | timestamp | nullable |
+| rejected_at | timestamp | nullable |
+| created_at / updated_at | timestamp | Laravel |
+
+Index : user_id + status.
+
+7.4 Table materials
+
+| Colonne | Type | Notes |
+|---|---|---|
+| id | bigint | clé primaire |
+| name | varchar | obligatoire |
+| serial_code | varchar | unique |
+| stock | unsigned integer | défaut 0 |
+| created_at / updated_at | timestamp | Laravel |
+| deleted_at | timestamp | soft delete |
+
+7.5 Table stock_movements
+
+| Colonne | Type | Notes |
+|---|---|---|
+| id | bigint | clé primaire |
+| material_id | bigint | FK materials, cascadeOnDelete |
+| user_id | bigint | nullable, FK users, nullOnDelete |
+| loan_id | bigint | nullable, FK loans, nullOnDelete |
+| direction | varchar | in ou out |
+| quantity | unsigned integer | obligatoire |
+| reason | varchar | exemple : loan approved, loan returned |
+| created_at / updated_at | timestamp | Laravel |
+
+Index : material_id + created_at.
+
+7.6 Tables tags et loan_tag
+
+| Table | Colonnes | Notes |
+|---|---|---|
+| tags | id, name unique, timestamps | Catégories réutilisables |
+| loan_tag | loan_id, tag_id | Clé primaire composite fonctionnelle, cascadeOnDelete, unique(loan_id, tag_id) |
+
+7.7 Autres tables Laravel
+
+password_reset_tokens, sessions, personal_access_tokens, cache et jobs proviennent du squelette Laravel. Seules personal_access_tokens sont réellement utilisées par l’API via Sanctum.
+
+7.8 Données de seed
+
+| Seeder | Contenu |
+|---|---|
+| UserSeeder | 3 utilisateurs dont 1 administrateur |
+| TagSeeder | Electronics, Hand Tools, Safety, Computing, Measurement |
+| MaterialSeeder | 5 matériaux : LAP-001, MIC-002, SOL-003, OSC-004, ARD-006 |
+| LoanSeeder | 10 prêts historiques avec quantités, échéances et étiquettes |
+
+7.9 Relations simplifiées
+
+```text
+users 1 --- * loans
+users 1 --- * stock_movements
+materials 1 --- * loans
+materials 1 --- * stock_movements
+loans * --- * tags   (via loan_tag)
+loans 1 --- * stock_movements
+```
+
+================================================================================
+PARTIE 8 — MODÈLES ELOQUENT ET RELATIONS
+================================================================================
+
+8.1 User
+
+Fichier : app\Models\User.php
+
+- Hérite de Illuminate\Foundation\Auth\User ;
+- utilise HasApiTokens, HasFactory et Notifiable ;
+- champs remplissables : name, first_name, last_name, class, email, password, is_admin ;
+- champs masqués : password, remember_token ;
+- casts : email_verified_at datetime, password hashed, is_admin boolean ;
+- relation loans() : HasMany ;
+- méthode fullName() : retourne first_name + last_name, ou name + last_name.
+
+8.2 Loan
+
+Fichier : app\Models\Loan.php
+
+- champs remplissables : user_id, material_id, item_name, serial_code, quantity, due_date, is_returned, status, approved_at, borrowed_at, returned_at, rejected_at ;
+- casts : quantity integer, due_date date:Y-m-d, is_returned boolean, timestamps datetime ;
+- relations : user(), material(), tags() ;
+- méthode isMaterialRequest() : true si material_id n’est pas null.
+
+Deux familles de prêts coexistent :
+
+| Famille | material_id | Comportement |
+|---|---|---|
+| Prêt historique | null | Créé manuellement, modifiable/supprimable/retournable par son propriétaire |
+| Demande de matériel | renseigné | Créée depuis materials, gérée uniquement par l’administrateur |
+
+8.3 Material
+
+Fichier : app\Models\Material.php
+
+- utilise SoftDeletes ;
+- champs remplissables : name, serial_code, stock ;
+- cast stock integer ;
+- relations : loans(), stockMovements().
+
+8.4 StockMovement
+
+Fichier : app\Models\StockMovement.php
+
+- champs remplissables : material_id, user_id, loan_id, direction, quantity, reason ;
+- relation material(), user(), loan() ;
+- méthode statique record() utilisée pour centraliser la création des mouvements.
+
+8.5 Tag
+
+Fichier : app\Models\Tag.php
+
+- champ remplissable : name ;
+- relation loans() : belongsToMany.
+
+================================================================================
+PARTIE 9 — AUTHENTIFICATION ET AUTORISATIONS
+================================================================================
+
+9.1 Inscription
+
+[Implémenté] POST /api/register
+
+Contraintes réelles :
+
+- accepte soit name, soit first_name + last_name + class ;
+- email unique, valide, max 255 ;
+- password confirmé, min 8 ;
+- is_admin est prohibé ;
+- l’utilisateur créé a toujours is_admin = false ;
+- la réponse est exactement : {"message":"Account created successfully. Please sign in."} avec code 201 ;
+- aucun jeton n’est créé ; aucune session n’est ouverte.
+
+Fichiers : app\Http\Controllers\Api\AuthController.php, app\Http\Requests\RegisterRequest.php.
+
+9.2 Connexion
+
+[Implémenté] POST /api/login
+
+Réponse 200 :
+
+```json
+{
+  "message": "Login successful.",
+  "user": {
+    "id": 1,
+    "name": "Student One",
+    "email": "student1@example.com",
+    "first_name": "Student",
+    "last_name": "One",
+    "class": "10A",
+    "is_admin": false
+  },
+  "token": "1|...",
+  "token_type": "Bearer"
+}
+```
+
+9.3 Déconnexion
+
+[Implémenté] POST /api/logout
+
+Supprime uniquement le jeton courant. Réponse : {"message":"Logged out successfully."}
+
+9.4 Utilisation du jeton
+
+```http
+Authorization: Bearer <token>
+```
+
+Le frontend conserve le jeton dans sessionStorage sous stock_atelier_token et l’utilisateur sous stock_atelier_user. Un 401 déclenche clearCredentials() et l’événement stock-atelier:auth-cleared.
+
+9.5 Middleware admin
+
+Fichier : app\Http\Middleware\EnsureIsAdmin.php
+
+Alias : admin, enregistré dans bootstrap\app.php.
+
+Règle : abort_unless($request->user()?->is_admin === true, 403, 'Administrator access required.').
+
+9.6 LoanPolicy
+
+Fichier : app\Policies\LoanPolicy.php, enregistrée dans app\Providers\AppServiceProvider.php.
+
+| Capacité | Règle réelle |
+|---|---|
+| viewAny | tout utilisateur authentifié |
+| view | propriétaire uniquement |
+| create | utilisateur non administrateur |
+| update | propriétaire et prêt historique uniquement |
+| delete | propriétaire et prêt historique uniquement |
+| markAsReturned | propriétaire et prêt historique uniquement |
+| viewAll | administrateur |
+| approve | administrateur et demande de matériel |
+| reject | administrateur et demande de matériel |
+| return | administrateur et demande de matériel |
+
+9.7 Restrictions administrateur
+
+[Implémenté] Un administrateur ne peut pas :
+
+- créer un prêt via POST /api/loans ;
+- demander un emprunt via POST /api/materials/{material}/borrow ;
+- modifier ou retourner lui-même une demande de matériel.
+
+Ces restrictions sont appliquées côté backend et masquées dans l’interface.
+
+================================================================================
+PARTIE 10 — API REST : ROUTES ET FORMATS
+================================================================================
+
+10.1 Liste complète des routes
+
+Base URL : http://127.0.0.1:8000/api
+
+| Méthode | Endpoint | Accès | Description |
+|---|---|---|---|
+| POST | /register | public | Créer un compte |
+| POST | /login | public | Obtenir un jeton |
+| POST | /logout | auth | Révoquer le jeton courant |
+| GET | /loans | auth | Liste des prêts de l’utilisateur |
+| POST | /loans | auth,non-admin | Créer un prêt historique |
+| GET | /loans/{loan} | auth,propriétaire | Voir un prêt |
+| PUT/PATCH | /loans/{loan} | auth,propriétaire | Modifier un prêt historique |
+| DELETE | /loans/{loan} | auth,propriétaire | Supprimer un prêt historique |
+| PATCH | /loans/{loan}/return | auth,propriétaire | Retourner un prêt historique |
+| GET | /tags | auth | Lister les étiquettes |
+| POST | /tags | auth | Créer une étiquette |
+| GET | /tags/{tag} | auth | Voir une étiquette |
+| PUT/PATCH | /tags/{tag} | auth | Modifier une étiquette |
+| DELETE | /tags/{tag} | auth | Supprimer une étiquette |
+| GET | /materials | auth | Lister le matériel |
+| POST | /materials/{material}/borrow | auth,non-admin | Créer une demande d’emprunt |
+| GET | /admin/users | admin | Lister les utilisateurs |
+| GET | /admin/loans | admin | Lister tous les prêts |
+| PATCH | /admin/loans/{loan}/approve | admin | Approuver une demande |
+| PATCH | /admin/loans/{loan}/reject | admin | Rejeter une demande |
+| PATCH | /admin/loans/{loan}/return | admin | Confirmer un retour |
+| GET | /admin/materials | admin | Lister le matériel |
+| POST | /admin/materials | admin | Créer un matériel |
+| PUT/PATCH | /admin/materials/{material} | admin | Modifier un matériel |
+| DELETE | /admin/materials/{material} | admin | Supprimer un matériel |
+| POST | /admin/materials/{material}/stock | admin | Ajuster le stock |
+| GET | /admin/stock-movements | admin | Lister les mouvements |
+
+10.2 Format des réponses
+
+Les réponses de ressources sont enveloppées dans data. Les listes paginées contiennent data, links et meta. Les erreurs de validation suivent la structure Laravel standard :
+
+```json
+{
+  "message": "The serial code has already been taken.",
+  "errors": {
+    "serial_code": ["The serial code has already been taken."]
+  }
+}
+```
+
+10.3 Filtres de liste
+
+Endpoint | Paramètres
+---|---
+GET /loans | search, is_returned, status, per_page (1-100)
+GET /admin/loans | search, is_returned, status, per_page (1-100)
+GET /materials | search, available, per_page (1-100)
+GET /admin/materials | search, available, per_page (1-100)
+GET /admin/users | per_page
+GET /admin/stock-movements | per_page
+
+Statuts acceptés : pending, approved, borrowed, returned, rejected.
+
+10.4 Ressources JSON
+
+| Ressource | Champs principaux |
+|---|---|
+| UserResource | id, name, email, first_name, last_name, class, is_admin |
+| LoanResource | id, created_at, item_name, serial_code, quantity, due_date, is_returned, status, approved_at, borrowed_at, returned_at, rejected_at, user, material, tags |
+| MaterialResource | id, name, serial_code, stock, created_at |
+| StockMovementResource | id, material, user, loan_id, direction, quantity, reason, created_at |
+| TagResource | id, name |
+
+10.5 Codes de statut
+
+| Code | Signification |
+|---|---|
+| 200 | Succès |
+| 201 | Création réussie |
+| 204 | Suppression sans contenu |
+| 401 | Non authentifié |
+| 403 | Accès refusé |
+| 404 | Ressource introuvable |
+| 422 | Erreur de validation ou opération invalide |
+| 500 | Erreur interne |
+
+================================================================================
+PARTIE 11 — API : VALIDATION ET EXEMPLES
+================================================================================
+
+11.1 Inscription
+
+Variante simple :
+
+```json
+{
+  "name": "New Student",
+  "email": "new.student@example.com",
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+```
+
+Variante profil frontend :
+
+```json
+{
+  "first_name": "Ada",
+  "last_name": "Lovelace",
+  "class": "12A",
+  "email": "ada@example.com",
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+```
+
+Règle spéciale : is_admin doit être absent ou ne pas être envoyé. Toute tentative d’envoi produit une erreur 422.
+
+11.2 Prêt historique
+
+```json
+{
+  "item_name": "Oscilloscope",
+  "serial_code": "OSC-101",
+  "quantity": 2,
+  "due_date": "2026-12-20",
+  "is_returned": false,
+  "tags": [1, 3]
+}
+```
+
+11.3 Demande d’emprunt
+
+```http
+POST /api/materials/1/borrow
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "quantity": 2 }
+```
+
+Réponse 201 : LoanResource avec status pending. Le stock du matériel reste inchangé et aucun mouvement n’est créé.
+
+11.4 Approbation
+
+```http
+PATCH /api/admin/loans/12/approve
+Authorization: Bearer <admin-token>
+```
+
+Effets :
+
+- status passe à approved ;
+- approved_at et borrowed_at sont renseignés ;
+- stock diminue de quantity ;
+- un mouvement out avec reason loan approved est créé.
+
+11.5 Rejet
+
+```http
+PATCH /api/admin/loans/12/reject
+Authorization: Bearer <admin-token>
+```
+
+Effets : status rejected, rejected_at renseigné, aucun mouvement de stock.
+
+11.6 Retour administrateur
+
+```http
+PATCH /api/admin/loans/12/return
+Authorization: Bearer <admin-token>
+```
+
+Effets : status returned, is_returned true, returned_at renseigné, stock augmenté, mouvement in avec reason loan returned.
+
+11.7 Ajustement de stock
+
+```http
+POST /api/admin/materials/1/stock
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+
+{
+  "direction": "in",
+  "quantity": 4,
+  "reason": "supplier delivery"
+}
+```
+
+direction accepte in ou out. Une sortie qui rendrait le stock négatif est refusée avec 422.
+
+11.8 Étiquette
+
+```json
+{ "name": "Robotics" }
+```
+
+Le nom est requis, chaîne, max 255 et unique.
+
+================================================================================
+PARTIE 12 — PROCESSUS MÉTIER DÉTAILLÉS
+================================================================================
+
+12.1 Création de compte et connexion
+
+```text
+Utilisateur -> /register
+            -> compte créé, is_admin=false
+            -> message renvoyé
+            -> frontend affiche un toast
+            -> frontend redirige vers /login
+            -> utilisateur se connecte manuellement
+            -> token Sanctum stocké en sessionStorage
+```
+
+12.2 Demande d’emprunt
+
+```text
+Utilisateur non-admin -> MaterialsPage
+                      -> quantity saisie
+                      -> POST /materials/{id}/borrow
+                      -> vérification is_admin
+                      -> verrouillage matériel lockForUpdate
+                      -> vérification stock >= quantity
+                      -> création Loan(status=pending)
+                      -> aucun stock movement
+```
+
+Erreurs métier :
+
+| Situation | Réponse |
+|---|---|
+| Administrateur | 403 Administrators cannot borrow materials. |
+| Quantité < 1 | 422 validation quantity |
+| Quantité > stock | 422 Requested quantity exceeds available stock. |
+
+12.3 Approbation
+
+```text
+Admin -> Loan(status=pending)
+      -> vérification pending
+      -> verrouillage matériel
+      -> vérification stock
+      -> decrement stock
+      -> StockMovement out
+      -> status=approved, approved_at, borrowed_at
+```
+
+Erreurs métier :
+
+| Situation | Réponse |
+|---|---|
+| Statut autre que pending | 422 Only pending borrowing requests can be approved. |
+| Stock insuffisant | 422 Insufficient available stock. |
+
+12.4 Rejet
+
+```text
+Admin -> Loan(status=pending) -> status=rejected -> rejected_at
+```
+
+Aucun stock movement.
+
+12.5 Retour
+
+```text
+Admin -> Loan(status approved ou borrowed, non retourné)
+      -> verrouillage matériel
+      -> increment stock
+      -> StockMovement in
+      -> status=returned, returned_at, is_returned=true
+```
+
+12.6 Prêts historiques
+
+Les prêts historiques sont indépendants du stock. Ils permettent de conserver l’ancien modèle : item_name, serial_code, quantity, due_date, tags. Ils peuvent être créés, modifiés, retournés et supprimés uniquement par leur propriétaire non administrateur.
+
+12.7 Suppression de matériel
+
+[Implémenté] DELETE /admin/materials/{material} effectue une suppression douce. Les prêts et mouvements historiques restent présents. Le matériel n’apparaît plus dans /api/materials.
+
+================================================================================
+PARTIE 13 — INTERFACE FRONTEND : STRUCTURE ET ROUTES
+================================================================================
+
+13.1 Fichiers d’entrée
+
+| Fichier | Rôle |
+|---|---|
+| index.html | Racine HTML, title Atelier Stock, script resources/js/main.tsx |
+| resources\js\main.tsx | Montage React StrictMode |
+| resources\js\App.tsx | Routes et providers |
+| resources\css\app.css | Tailwind CSS 4 et police Instrument Sans |
+| public\build\manifest.json | Manifeste du dernier build Vite |
+| vite.config.js | Proxy /api, React, Tailwind, polices Bunny |
+
+13.2 Routes React
+
+| Route | Accès | Page |
+|---|---|---|
+| /login | public | LoginPage |
+| /register | public | RegisterPage |
+| /dashboard | authentifié | DashboardPage |
+| /loans | authentifié | LoansPage |
+| /loans/new | authentifié,non-admin | LoanFormPage |
+| /loans/:id | authentifié | LoanDetailPage |
+| /loans/:id/edit | authentifié,propriétaire | LoanFormPage |
+| /materials | authentifié | MaterialsPage |
+| /tags | authentifié | TagsPage |
+| /admin | authentifié,admin | AdminPage |
+| / | redirection | /dashboard |
+| * | public | NotFoundPage |
+
+13.3 Providers et gardes
+
+| Fichier | Rôle |
+|---|---|
+| context\AuthContext.tsx | État utilisateur, login, register, logout |
+| context\ToastContext.tsx | Notifications temporaires success/error/info |
+| components\ProtectedRoute.tsx | Redirection vers /login si non authentifié |
+| components\AdminRoute.tsx | Redirection vers /dashboard si non admin |
+| components\AppShell.tsx | Sidebar, en-tête, menu, déconnexion |
+
+13.4 Client API
+
+Fichier : resources\js\lib\api.ts
+
+- base fetch : /api + chemin ;
+- headers Accept JSON et Content-Type JSON ;
+- Bearer token automatique ;
+- parse JSON tolérant ;
+- ApiError avec status, message et errors ;
+- clearCredentials() lors d’un 401 ;
+- unwrap() pour extraire data des réponses.
+
+13.5 Types TypeScript
+
+Fichier : resources\js\lib\types.ts
+
+Interfaces principales : User, Tag, Material, Loan, StockMovement, PaginationMeta, Paginated, AuthResponse, FieldErrors.
+
+13.6 Composants UI communs
+
+Fichier : resources\js\components\ui.tsx
+
+Composants : Spinner, LoadingState, ErrorBanner, EmptyState, StatusBadge, BorrowingStatusBadge, TagPill, FieldError, Pagination.
+
+13.7 Langue de l’interface
+
+[Absent] Les libellés sont codés en dur en anglais dans les pages et composants, par exemple Dashboard, Loans, Materials, Admin, Sign in, Create Account, Pending. Aucun mécanisme de traduction n’est présent.
+
+================================================================================
+PARTIE 14 — FONCTIONNALITÉS PAR ÉCRAN ET PAR RÔLE
+================================================================================
+
+14.1 DashboardPage
+
+[Implémenté]
+
+- récupère tous les prêts via /loans?per_page=100 et pages suivantes si nécessaire ;
+- récupère les étiquettes via /tags ;
+- affiche total, actifs, retournés, en retard, bientôt dus et nombre d’étiquettes ;
+- affiche les six prêts récents et l’utilisation des étiquettes ;
+- bouton New loan visible sans contrôle admin dans le code de la page.
+
+[Partiel] Pour un administrateur, le bouton New loan reste visible sur le tableau de bord alors que le backend refusera la création. Les écrans Loans et Materials masquent correctement les actions admin, mais DashboardPage n’applique pas ce masquage.
+
+14.2 LoansPage
+
+[Implémenté]
+
+- liste paginée des prêts de l’utilisateur ;
+- recherche avec délai de 300 ms ;
+- filtre par statut ;
+- sélecteur 10/15/25/50/100 lignes ;
+- badge de statut, étiquettes, indications Overdue et Due soon ;
+- actions : voir, modifier, retourner, supprimer uniquement sur les prêts historiques ;
+- administrateur redirigé vers un bouton Admin control sans bouton New loan.
+
+14.3 LoanFormPage
+
+[Implémenté]
+
+- création et modification de prêt historique ;
+- chargement des étiquettes ;
+- validation locale et affichage des erreurs API ;
+- blocage frontend pour admin sur création ;
+- blocage de modification des demandes de matériel.
+
+14.4 LoanDetailPage
+
+[Implémenté]
+
+- affiche le matériel ou l’item historique, quantité, dates, propriétaire, classe et étiquettes ;
+- messages explicites pour pending, rejected, overdue et due soon ;
+- actions d’édition, retour et suppression uniquement pour les prêts historiques.
+
+14.5 MaterialsPage
+
+[Implémenté]
+
+- liste paginée du matériel disponible ;
+- recherche et filtre available=true ;
+- saisie de quantité et bouton Request pour les utilisateurs ;
+- vue lecture seule pour administrateur ;
+- messages et notifications via ToastContext.
+
+14.6 TagsPage
+
+[Implémenté]
+
+- création, modification et suppression d’étiquettes ;
+- validation locale et erreurs API ;
+- tri alphabétique.
+
+14.7 AdminPage
+
+[Implémenté]
+
+- liste de tous les prêts avec filtre par statut ;
+- approbation, rejet et retour ;
+- liste des utilisateurs avec nom, courriel, classe et rôle ;
+- création, modification et suppression douce des matériaux ;
+- ajustement de stock in/out avec motif ;
+- historique des mouvements de stock ;
+- pagination sur chaque section ;
+- rafraîchissement complet après action.
+
+[Partiel] La gestion des utilisateurs est en lecture seule. Il n’existe pas d’endpoint pour promouvoir, rétrograder, modifier ou supprimer un utilisateur.
+
+14.8 AppShell
+
+[Implémenté]
+
+- navigation responsive ;
+- menu Desktop et mobile ;
+- affichage du nom et de la classe de l’utilisateur ;
+- entrée Admin visible uniquement si user.is_admin ;
+- déconnexion avec notification.
+
+================================================================================
+PARTIE 15 — SÉCURITÉ ET QUALITÉ
+================================================================================
+
+15.1 Sécurité implémentée
+
+| Mesure | Détail |
+|---|---|
+| Hachage mot de passe | cast hashed sur User |
+| Jetons API | Sanctum, stockage hashé en base |
+| Routes protégées | auth:sanctum |
+| Routes admin | auth:sanctum + alias admin |
+| Propriété des prêts | LoanPolicy |
+| Anti élévation de privilège | is_admin prohibited à l’inscription et is_admin=false forcé |
+| Validation | Form Requests pour la plupart des endpoints |
+| Stock | transactions DB et lockForUpdate |
+| Suppression matériel | soft delete pour préserver l’historique |
+| Erreurs JSON | shouldRenderJsonWhen pour api/* |
+
+15.2 Points de vigilance
+
+| Point | État |
+|---|---|
+| Jeton dans sessionStorage | [Partiel] protégé contre la persistance prolongée mais exposé au JavaScript, donc sensible au XSS |
+| Expiration des jetons | [Partiel] SANCTUM expiration = null |
+| Limitation de débit | [Absent] |
+| CORS production | [Absent] pas de config/cors.php |
+| Versionnage API | [Absent] routes sans préfixe de version |
+| Journal d’audit général | [Partiel] seuls les mouvements de stock sont tracés |
+| Droits utilisateur | [Partiel] lecture seule pour admin |
+| mots de passe faibles | [Partiel] minimum 8 caractères uniquement |
+
+15.3 Qualité du code
+
+- Typage PHP explicite et conventions Laravel respectées dans les contrôleurs et modèles ;
+- Form Requests centralisés ;
+- Eloquent Resources pour contrôler les champs exposés ;
+- eager loading user, material et tags pour éviter les requêtes N+1 ;
+- transactions sur création et modification de prêts avec tags ;
+- transactions et verrous sur opérations de stock ;
+- Pint passé avec succès ;
+- TypeScript strict passé avec succès.
+
+15.4 Cohérence des données
+
+[Partiel] Le champ serial_code des prêts n’a plus de contrainte unique en base après la migration 2026_11_26_065154_add_borrowing_fields_to_loans_table.php. L’unicité est encore vérifiée par StoreLoanRequest et UpdateLoanRequest au niveau applicatif.
+
+[Partiel] materials.serial_code possède une contrainte unique en base, mais les Form Requests ignorent les lignes soft-deleted avec whereNull('deleted_at'). Réutiliser le code d’un matériel supprimé peut donc passer la validation puis échouer au niveau base.
+
+================================================================================
+PARTIE 16 — TESTS ET VÉRIFICATIONS
+================================================================================
+
+16.1 Fichiers de test
+
+| Fichier | Domaine couvert |
+|---|---|
+| tests\Feature\AuthApiTest.php | inscription, connexion, déconnexion, 401 JSON |
+| tests\Feature\LoanApiTest.php | CRUD prêts, propriété, recherche, pagination, tags |
+| tests\Feature\BorrowingSystemTest.php | inscription profil, matériel disponible, demande d’emprunt, restrictions |
+| tests\Feature\AdminBorrowingTest.php | administration, stock, mouvements, rôles |
+| tests\Feature\TagApiTest.php | CRUD étiquettes et cascade |
+| tests\Feature\ExampleTest.php | test de base |
+| tests\Unit\ExampleTest.php | test unitaire de base |
+
+16.2 Dernier résultat vérifié
+
+```powershell
+& $php artisan test --compact
+```
+
+Résultat enregistré :
+
+```json
+{"tool":"phpunit","result":"passed","tests":58,"passed":58,"assertions":357,"duration_ms":4745}
+```
+
+16.3 Autres vérifications réussies
+
+| Commande | Résultat |
+|---|---|
+| npm run typecheck | réussi |
+| npm run build | réussi — public\build\assets\main-DbgXmShh.js, 736 ms |
+| vendor\bin\pint --format agent | réussi |
+| artisan route:list --path=api --except-vendor | 28 routes |
+
+16.4 Vérifications fonctionnelles live effectuées
+
+| Contrôle | Résultat |
+|---|---|
+| Connexion admin | OK |
+| Connexion étudiant | OK |
+| Matériaux visibles | OK |
+| Utilisateurs visibles par admin | 6 |
+| Emprunt matériel par admin | 403 |
+| Création de prêt par admin | 403 |
+
+16.5 Tests absents
+
+[Absent] Aucun test automatisé frontend n’existe dans le projet. La validation frontend repose sur npm run typecheck et npm run build.
+
+================================================================================
+PARTIE 17 — LIMITES, ÉCARTS ET PISTES D’AMÉLIORATION
+================================================================================
+
+17.1 Écarts entre README et code actuel
+
+| Sujet | README | Code réel |
+|---|---|---|
+| Inscription | Indique que register retourne user et token | Retourne uniquement un message ; aucun token |
+| Nombre de tests | Indique 32 feature tests | 58 tests au total |
+| Périmètre | Décrit surtout une API loans/tags | Inclut aussi matériel, stock, administration et frontend |
+| Node.js | Décrit le projet comme API-only | Le frontend React est intégré au projet |
+
+17.2 Fonctionnalités [Absent]
+
+- internationalisation française/anglaise ;
+- sélecteur de langue ;
+- réinitialisation de mot de passe utilisable ;
+- envoi de courriels ;
+- notifications push ou temps réel ;
+- limitation de débit ;
+- versionnage API ;
+- configuration CORS explicite ;
+- gestion des rôles et permissions fines ;
+- promotion, modification ou suppression d’utilisateurs ;
+- restauration des matériaux supprimés ;
+- export CSV/PDF ;
+- téléversement de photos ou documents ;
+- tests frontend automatisés ;
+- planification automatique des rappels d’échéance.
+
+17.3 Fonctionnalités [Partiel]
+
+- tableau de bord : bouton New loan visible pour admin alors que l’API le refuse ;
+- utilisateurs : lecture seule pour l’administration ;
+- serial_code des prêts : validation applicative seulement ;
+- réutilisation du serial_code d’un matériel supprimé : incohérence possible ;
+- jeton frontend stocké en sessionStorage ;
+- expiration des jetons non définie ;
+- recherche limitée à item_name pour les prêts et name pour les matériaux ;
+- texte de l’interface en anglais ;
+- mouvement de stock tracé, mais pas de journal d’audit complet.
+
+17.4 Pistes d’amélioration recommandées
+
+1. Ajouter un système i18n avec dictionnaires fr/en et un sélecteur de langue.
+2. Masquer le bouton New loan sur DashboardPage pour les administrateurs.
+3. Ajouter des endpoints admin pour modifier le rôle des utilisateurs, avec protections strictes.
+4. Ajouter une politique d’expiration et de rotation des jetons.
+5. Ajouter un middleware de limitation de débit sur login et register.
+6. Ajouter config/cors.php avant un déploiement multi-domaines.
+7. Corriger la cohérence serial_code/materials avec les suppressions douces.
+8. Ajouter des tests frontend avec Vitest et React Testing Library.
+9. Mettre à jour README.md pour refléter l’état réel.
+10. Ajouter des exports et rapports d’inventaire si le besoin métier le demande.
+
+================================================================================
+PARTIE 18 — INVENTAIRE DES FICHIERS ET CONCLUSION
+================================================================================
+
+18.1 Fichiers racine pertinents
+
+```text
+.env.example
+AGENTS.md
+README.md
+artisan
+composer.json
+composer.lock
+index.html
+package.json
+package-lock.json
+phpunit.xml
+tsconfig.json
+vite.config.js
+```
+
+18.2 Backend — contrôleurs
+
+```text
+app\Http\Controllers\Controller.php
+app\Http\Controllers\Api\AuthController.php
+app\Http\Controllers\Api\LoanController.php
+app\Http\Controllers\Api\MaterialController.php
+app\Http\Controllers\Api\TagController.php
+app\Http\Controllers\Api\AdminLoanController.php
+app\Http\Controllers\Api\AdminMaterialController.php
+app\Http\Controllers\Api\AdminUserController.php
+```
+
+18.3 Backend — requests, resources, middleware, policies, providers
+
+```text
+app\Http\Requests\AdjustStockRequest.php
+app\Http\Requests\BorrowMaterialRequest.php
+app\Http\Requests\IndexLoanRequest.php
+app\Http\Requests\IndexMaterialRequest.php
+app\Http\Requests\LoginRequest.php
+app\Http\Requests\RegisterRequest.php
+app\Http\Requests\StoreLoanRequest.php
+app\Http\Requests\StoreMaterialRequest.php
+app\Http\Requests\StoreTagRequest.php
+app\Http\Requests\UpdateLoanRequest.php
+app\Http\Requests\UpdateMaterialRequest.php
+app\Http\Requests\UpdateTagRequest.php
+
+app\Http\Resources\LoanResource.php
+app\Http\Resources\MaterialResource.php
+app\Http\Resources\StockMovementResource.php
+app\Http\Resources\TagResource.php
+app\Http\Resources\UserResource.php
+
+app\Http\Middleware\EnsureIsAdmin.php
+app\Policies\LoanPolicy.php
+app\Providers\AppServiceProvider.php
+```
+
+18.4 Modèles
+
+```text
+app\Models\Loan.php
+app\Models\Material.php
+app\Models\StockMovement.php
+app\Models\Tag.php
+app\Models\User.php
+```
+
+18.5 Routes et bootstrap
+
+```text
+routes\api.php
+routes\web.php
+routes\console.php
+bootstrap\app.php
+```
+
+18.6 Migrations
+
+```text
+database\migrations\0001_01_01_000000_create_users_table.php
+database\migrations\0001_01_01_000001_create_cache_table.php
+database\migrations\0001_01_01_000002_create_jobs_table.php
+database\migrations\2026_11_26_004328_create_personal_access_tokens_table.php
+database\migrations\2026_11_26_004404_create_loans_table.php
+database\migrations\2026_11_26_004405_create_tags_table.php
+database\migrations\2026_11_26_004406_create_loan_tag_table.php
+database\migrations\2026_11_26_065151_add_profile_and_admin_fields_to_users_table.php
+database\migrations\2026_11_26_065152_create_materials_table.php
+database\migrations\2026_11_26_065153_create_stock_movements_table.php
+database\migrations\2026_11_26_065154_add_borrowing_fields_to_loans_table.php
+database\migrations\2026_11_26_073616_add_soft_deletes_to_materials_table.php
+```
+
+18.7 Seeders et factories
+
+```text
+database\seeders\DatabaseSeeder.php
+database\seeders\UserSeeder.php
+database\seeders\TagSeeder.php
+database\seeders\MaterialSeeder.php
+database\seeders\LoanSeeder.php
+
+database\factories\UserFactory.php
+database\factories\TagFactory.php
+database\factories\MaterialFactory.php
+database\factories\LoanFactory.php
+database\factories\StockMovementFactory.php
+```
+
+18.8 Configuration
+
+```text
+config\app.php
+config\auth.php
+config\cache.php
+config\database.php
+config\filesystems.php
+config\logging.php
+config\mail.php
+config\queue.php
+config\sanctum.php
+config\session.php
+config\services.php
+```
+
+18.9 Frontend
+
+```text
+resources\js\App.tsx
+resources\js\main.tsx
+resources\js\components\AdminRoute.tsx
+resources\js\components\AppShell.tsx
+resources\js\components\ProtectedRoute.tsx
+resources\js\components\ui.tsx
+resources\js\context\AuthContext.tsx
+resources\js\context\ToastContext.tsx
+resources\js\lib\api.ts
+resources\js\lib\format.ts
+resources\js\lib\types.ts
+resources\js\pages\AdminPage.tsx
+resources\js\pages\DashboardPage.tsx
+resources\js\pages\LoanDetailPage.tsx
+resources\js\pages\LoanFormPage.tsx
+resources\js\pages\LoansPage.tsx
+resources\js\pages\LoginPage.tsx
+resources\js\pages\MaterialsPage.tsx
+resources\js\pages\NotFoundPage.tsx
+resources\js\pages\RegisterPage.tsx
+resources\js\pages\TagsPage.tsx
+resources\css\app.css
+public\build\manifest.json
+```
+
+18.10 Tests
+
+```text
+tests\TestCase.php
+tests\Feature\AuthApiTest.php
+tests\Feature\LoanApiTest.php
+tests\Feature\TagApiTest.php
+tests\Feature\BorrowingSystemTest.php
+tests\Feature\AdminBorrowingTest.php
+tests\Feature\ExampleTest.php
+tests\Unit\ExampleTest.php
+```
+
+18.11 Conclusion
+
+STOCK ATELIER est une application complète et vérifiée pour la gestion des emprunts et du stock. Le backend fournit une API REST sécurisée par Sanctum, avec séparation claire entre utilisateurs et administrateurs. Le frontend React couvre les écrans principaux et reflète les règles métier essentielles.
+
+Les principaux points encore incomplets concernent l’internationalisation, la gestion avancée des utilisateurs, la configuration de production, la limitation de débit, les tests frontend et la mise à jour du README historique.
+
+Aucun fichier applicatif, aucune migration, aucune configuration, aucune dépendance et aucune donnée de base n’ont été modifiés pendant la rédaction de cette documentation. Seul ce fichier de documentation a été créé.
